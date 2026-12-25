@@ -26,7 +26,6 @@
 - [`/limit` default scope: session or global?](slash-limit-default-scope.md)
 - [Selectable shells for hooks](selectable-shells-for-hooks.md)
 - [Memory recall excludes facts about other machines (proposal)](memory-recall-exclude-other-machines.md)
-- [A watch on a repeating event ends after the first one](watch-command-is-one-shot.md)
 
 ## Next
 
@@ -133,6 +132,7 @@
 - [A fork starts auto-named](fork-starts-auto-named.md)
 - [hrdr as an ACP agent: `hrdr acp`](hrdr-as-acp-agent.md)
 - [A parked call's cancelled end can land in the next session's log](parked-call-cancelled-end-next-session-log.md)
+- [A session switch can drop the queued save of the session left](queued-save-dropped-on-session-switch.md)
 - [A resume while the agent lock is busy leaves restored sub-agent runs view-only](restored-subagent-runs-view-only-after-busy-resume.md)
 - [Session search is missing](session-search-missing.md)
 - [A sub-agent pane's watched-file notices and diffs are lost on resume](subagent-watched-file-notices-lost-on-resume.md)
