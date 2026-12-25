@@ -51,9 +51,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   lock waits, and late wakes can be read from the file. A line that joins
   several streamed deltas has the time of the first. Logs without it still load
   and read as before (`crates/hrdr-agent`).
-
-### Added
-
 - **Configurable stream TTFB and idle timeouts:** `stream_ttfb_timeout_secs`
   (`$HRDR_STREAM_TTFB_TIMEOUT_SECS`, default 120 s) bounds the wait from sending
   a chat request to receiving response headers, and `stream_idle_timeout_secs`
