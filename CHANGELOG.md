@@ -33,10 +33,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   failure to start ends the watch, and its last report says so. `agent_cancel`
   stops it and discards its unread report. It also stops on exit, on `/new` and
   on a switch to another session, and the next resume of its session tells the
-  model so. A TODO's `waits_on` cannot name it. Only the main agent of an
-  interactive session can start one: a sub-agent or `hrdr run`, which no report
-  wakes, is refused (`crates/hrdr-tools`, `crates/hrdr-agent`,
-  `crates/hrdr-tui`).
+  model so. A TODO's `waits_on` cannot name it, and the idle nudge does not take
+  it for stuck work. Only the main agent of an interactive session can start
+  one: a sub-agent or `hrdr run`, which no report wakes, is refused
+  (`crates/hrdr-tools`, `crates/hrdr-agent`, `crates/hrdr-tui`).
 - **Every line of a session's or sub-agent's `.jsonl` event log carries
   `at_ms`,** the unix-millisecond time it was logged, so idle time, tool and
   lock waits, and late wakes can be read from the file. A line that joins
