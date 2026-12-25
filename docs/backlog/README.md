@@ -134,7 +134,6 @@
 - [hrdr as an ACP agent: `hrdr acp`](hrdr-as-acp-agent.md)
 - [A parked call's cancelled end can land in the next session's log](parked-call-cancelled-end-next-session-log.md)
 - [A resume while the agent lock is busy leaves restored sub-agent runs view-only](restored-subagent-runs-view-only-after-busy-resume.md)
-- [The main session's event log has no times](session-event-log-has-no-times.md)
 - [Session search is missing](session-search-missing.md)
 - [A sub-agent pane's watched-file notices and diffs are lost on resume](subagent-watched-file-notices-lost-on-resume.md)
 
