@@ -215,6 +215,21 @@ async fn enter_submits_a_fully_typed_command_in_one_press_despite_an_alias_sugge
     );
 }
 
+/// Every name in the registry runs as typed, aliases included. `/load` used to
+/// become `/reload`, which has it in its name.
+#[tokio::test]
+async fn enter_never_rewrites_a_fully_typed_name() {
+    let _data_home = isolated_data_home();
+    for (name, _) in hrdr_app::SLASH_COMMANDS {
+        let mut h = Harness::new(vec![]).await;
+        h.type_str(name);
+        h.press(KeyCode::Enter);
+        // `/exit` leaves the box as it is.
+        let left = h.app.editor.content();
+        assert!(left.is_empty() || h.app.should_quit, "{name}: {left:?}");
+    }
+}
+
 /// The quit words open the popup by the descriptions they occur in: `/quit` offers
 /// `/exit`, and `/q` offers `/usage` for its "quotas".
 #[tokio::test]

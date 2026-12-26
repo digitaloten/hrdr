@@ -385,6 +385,8 @@ mod tests {
         assert_eq!(names("/clear").first(), Some(&"/new"));
         assert_eq!(names("/cost").first(), Some(&"/usage"));
         assert_eq!(names("/health").first(), Some(&"/doctor"));
+        // …also when another command has the alias in its name.
+        assert_eq!(names("/load").first(), Some(&"/resume"));
         // …and alias rows themselves never appear anywhere in the list.
         for i in ["/", "/c", "/new", "/us", "/h"] {
             assert!(

@@ -74,6 +74,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   for unfinished names: `Enter` turned `/quit` into `/exit` and `/q` into
   `/usage`, and only a second one ran that. A row picked with the arrows is
   still filled in (`crates/hrdr-tui`).
+- **`/load` no longer turns into `/reload` on `Enter`.** `/load`, `/search`,
+  `/previous`, `/system`, `/rails` and `/temperature` ran if sent, but the
+  completion popup did not know them and replaced them by its first row. They
+  are aliases like `/clear` now, `/todos` and `/todottl` too, so the popup shows
+  their command and offers its arguments (`crates/hrdr-app`, `crates/hrdr-tui`).
 - **A message sent in the moment a turn ends starts a turn that keeps running.**
   The end of the first turn could mark the new one idle, so that `Esc` no longer
   stopped it (`crates/hrdr-tui`).
