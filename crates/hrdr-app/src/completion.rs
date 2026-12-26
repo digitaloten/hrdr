@@ -248,6 +248,11 @@ pub fn arg_completions(
     let cmd = &rest[..ws];
     let arg_start = command_arg_offset(rest)?;
     let partial = &input[arg_start..];
+    // A space ends the argument, as after an accepted row: nothing is left to
+    // complete, and Enter must not put another row in its place.
+    if partial.ends_with(char::is_whitespace) {
+        return None;
+    }
 
     let set = |vals: &[(&str, &str)]| -> Vec<(String, String)> {
         vals.iter()
@@ -455,6 +460,12 @@ mod tests {
         // Theme names come from the registry (built-ins are always there).
         assert!(vals("/theme dra").contains(&"dracula".to_string()));
         assert!(vals("/theme re").contains(&"reset".to_string()));
+        // A space after the argument ends it, though a value goes on after one.
+        let mut spaced = commands.clone();
+        spaced[0].args = vec!["eu west".to_string()];
+        assert!(arg_completions(":deploy eu", &spaced, true).is_some());
+        assert!(arg_completions(":deploy eu ", &spaced, true).is_none());
+        assert!(arg_completions(":deploy eu w", &spaced, true).is_some());
         // Command arguments come from the frontmatter `args:` list.
         assert_eq!(vals(":deploy st"), vec!["staging"]);
         assert_eq!(vals(":deploy ").len(), 2);
