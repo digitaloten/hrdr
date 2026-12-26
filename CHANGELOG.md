@@ -79,6 +79,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A completion row picked with the arrows is forgotten when the text
   changes.** It used to stay picked for the next popup, so that `Enter` or `Tab`
   could fill in a row nobody chose there (`crates/hrdr-tui`).
+- **`/resume <name>` typed in full resumes that session.** `Enter` replaced the
+  name by the popup's first row, which could be another session whose id begins
+  the same. A skill's name typed in full runs on the first `Enter` too, as a
+  command's does (`crates/hrdr-tui`).
 - **`/load` no longer turns into `/reload` on `Enter`.** `/load`, `/search`,
   `/previous`, `/system`, `/rails` and `/temperature` ran if sent, but the
   completion popup did not know them and replaced them by its first row. They

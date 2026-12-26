@@ -172,15 +172,31 @@ impl super::App {
             CompletionKind::Command => {
                 let name = content.trim().trim_start_matches(':');
                 let key = command_match_key(name);
+                let skills = self.skills.skills.iter().map(|s| &s.name);
                 quits
                     || !name.is_empty()
                         && self
                             .commands
                             .iter()
-                            .any(|c| command_match_key(&c.name) == key)
+                            .map(|c| &c.name)
+                            .chain(skills)
+                            .any(|name| command_match_key(name) == key)
             }
             CompletionKind::Arg { token_start } => {
-                content.get(token_start..).map(str::trim) == Some(chosen)
+                let typed = content.get(token_start..).unwrap_or("").trim();
+                // `/resume` takes a session's id or its name, and the first row can
+                // be another session whose id begins with the same text.
+                let names_a_session = || {
+                    let command = content.split_whitespace().next().unwrap_or("");
+                    idx == 0
+                        && !typed.is_empty()
+                        && resolve_alias(command.trim_start_matches('/')) == "resume"
+                        && comp.items.iter().any(|item| {
+                            item.insertion.eq_ignore_ascii_case(typed)
+                                || item.description.eq_ignore_ascii_case(typed)
+                        })
+                };
+                typed == chosen || names_a_session()
             }
             // Mentions never reach this (Enter always accepts them), but keep the
             // arm total: the `@…` token minus its sigil, already fully typed.

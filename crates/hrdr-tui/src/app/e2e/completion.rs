@@ -253,6 +253,59 @@ async fn enter_does_not_replace_a_search_text_by_clear() {
     }
 }
 
+/// `/resume` completes to ids, newest first: for "api" that is `api-old` here.
+#[tokio::test]
+async fn enter_resumes_the_session_that_is_named_in_full() {
+    for typed in ["/resume api", "/load API"] {
+        let _data_home = isolated_data_home();
+        let mut h = Harness::new(vec![]).await;
+        let cwd = h.app.dir_cwd.display().to_string();
+        let id = save_hub_test_session("http://127.0.0.1:1/v1", &cwd, "api");
+        // The older one: two saves in a row can bear the same second.
+        let path = hrdr_app::session_file_path(&cwd, &id);
+        let mut saved: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        saved["updated"] = 1_700_000_000.into();
+        std::fs::write(&path, saved.to_string()).unwrap();
+        save_hub_test_session("http://127.0.0.1:1/v1", &cwd, "api old");
+        h.type_str(typed);
+        let first = h.app.active_completions().expect("a popup").items[0].clone();
+        assert_ne!(first.insertion, id, "another session comes first");
+
+        // A row that was picked is filled in, though the text is a name.
+        h.app.editor.set_content("");
+        h.type_str("/resume API");
+        h.press(KeyCode::Down);
+        h.press(KeyCode::Enter);
+        assert_eq!(h.app.editor.content(), format!("/resume {id} "));
+        h.app.editor.set_content("");
+        h.type_str(typed);
+
+        h.press(KeyCode::Enter);
+        assert_eq!(h.app.editor.content(), "", "{typed}: sent as typed");
+        assert_eq!(h.app.state().id.as_deref(), Some(id.as_str()), "{typed}");
+    }
+}
+
+#[tokio::test]
+async fn enter_runs_a_fully_typed_skill_in_one_press() {
+    let mut h = Harness::new(vec![MockReply::Text("hello".to_string())]).await;
+    h.app.skills.skills.push(hrdr_app::Skill {
+        name: "greet".to_string(),
+        description: "greet the user".to_string(),
+        body: "Greet nicely.".to_string(),
+        source: "test".to_string(),
+        source_path: None,
+        base_dir: std::env::temp_dir(),
+        license: None,
+        compatibility: None,
+        metadata: Default::default(),
+    });
+    h.type_str(":greet");
+    h.press(KeyCode::Enter);
+    assert!(h.app.running(), "left: {:?}", h.app.editor.content());
+}
+
 /// The quit words open the popup by the descriptions they occur in: `/quit` offers
 /// `/exit`, and `/q` offers `/usage` for its "quotas". Behind a `:` it is the names
 /// and descriptions of the commands, the user's own among them.
