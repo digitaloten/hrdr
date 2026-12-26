@@ -120,7 +120,9 @@ decisions, and tool designs already declined.
 ## Shell selection
 
 The `shell` tool (foreground and `background: true`) offers every installed
-shell; `!command` uses the default shell (decided 2026-12-03).
+shell; `!command` uses the default shell (decided 2026-12-03). Hooks use the
+default shell only (decided 2026-12-26; `hooks.rs` calls `Shell::detect()`
+unconditionally).
 
 ## Shell description
 
@@ -353,7 +355,8 @@ break the 1:1 byte-offset recovery), and pi's duplicate-line alignment machinery
   `timeout_secs`: `hrdr run` exits without waiting for background commands.
 - **Not chosen** (decided 2026-12-26): a longer default timeout for commands
   that start with `gatr`, and starting the timeout when the lock is taken. hrdr
-  cannot see when another program takes its lock.
+  cannot see when another program takes its lock. When the prompt names `gatr`
+  is part of the [sub-agent limits item](backlog/subagent-count-limits.md).
 
 ## Background watches
 
