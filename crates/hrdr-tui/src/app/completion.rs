@@ -18,8 +18,13 @@ impl super::App {
     /// keystroke. The cached value is cloned (it is small) and recomputed only
     /// when the content or a completion input (`commands`, `skills`, sub-agent
     /// names, `file_index`) changed.
+    ///
+    /// Only where text is typed: in vim's other modes the keys that the popup takes
+    /// are vim's and the history's, and Enter sends. And only at the end of the
+    /// text, which is what gets completed: with the cursor in an upper line, Enter
+    /// is about that line.
     pub(crate) fn active_completions(&mut self) -> Option<Completions> {
-        if self.suppress_completions {
+        if self.suppress_completions || !self.editor.is_insert() || !self.editor.cursor_at_end() {
             return None;
         }
         let content = self.editor.content();

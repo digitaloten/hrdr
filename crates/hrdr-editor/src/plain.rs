@@ -210,6 +210,10 @@ impl EditorEngine for PlainEngine {
         "TEXT"
     }
 
+    fn cursor_at_end(&self) -> bool {
+        self.cursor == self.chars.len()
+    }
+
     fn is_insert(&self) -> bool {
         true
     }
