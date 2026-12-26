@@ -70,6 +70,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`/quit`, `/q`, `:x` and `:exit` quit on the first `Enter`.** The completion
+  popup took them for unfinished names: `Enter` turned `/quit` into `/exit`,
+  `/q` into `/usage` and `:x` into `:fix`, and only a second one ran that. A
+  quit word that is part of a custom command's name, as `:q` can be, had the
+  same trouble. A row picked below the first is still filled in
+  (`crates/hrdr-tui`).
 - **A message sent in the moment a turn ends starts a turn that keeps running.**
   The end of the first turn could mark the new one idle, so that `Esc` no longer
   stopped it (`crates/hrdr-tui`).
