@@ -76,6 +76,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   quit word that is part of a custom command's name, as `:q` can be, had the
   same trouble. A row picked below the first is still filled in
   (`crates/hrdr-tui`).
+- **A completion row picked with the arrows is forgotten when the text
+  changes.** It used to stay picked for the next popup, so that `Enter` or `Tab`
+  could fill in a row nobody chose there (`crates/hrdr-tui`).
 - **`/load` no longer turns into `/reload` on `Enter`.** `/load`, `/search`,
   `/previous`, `/system`, `/rails` and `/temperature` ran if sent, but the
   completion popup did not know them and replaced them by its first row. They
