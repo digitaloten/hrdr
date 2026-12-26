@@ -155,7 +155,13 @@ impl super::App {
             // as-is — NOT merely when it equals the highlighted suggestion. `/clear`
             // is a real command even though the popup surfaces its canonical `/new`,
             // so comparing against the suggestion would wrongly treat it as partial.
-            CompletionKind::Slash => hrdr_app::is_known_command(content.trim()),
+            //
+            // The quit words are not in the registry. They give way to a row picked
+            // with the arrows, as a session is not ended by accident.
+            CompletionKind::Slash => {
+                hrdr_app::is_known_command(content.trim())
+                    || (idx == 0 && hrdr_app::is_quit_command(&content))
+            }
             CompletionKind::Command => {
                 let name = content.trim().trim_start_matches(':');
                 let key = command_match_key(name);
