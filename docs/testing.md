@@ -186,6 +186,41 @@ there before), and run the binary's whole suite. A test that fails only then
 reads them without the lock. One whose result those files do not change still
 passes.
 
+Two traps in that experiment. If environment variables switch the patched ctor
+on, clear them once they are read: some tests start their own binary as a child,
+which inherits them and then fails for no real reason. And seed the roots only
+for tests that hold no lock: in hrdr-tui a test on the shared side of the
+data-home guard reads the ctor's roots too, but never meets a swap.
+
+**Searched 2026-12-26, on Linux only: no such reader in hrdr-tui or in the unit
+tests of `apps/hrdr`.** One process per test, 854 and 95 tests, on `3e26c3b5`
+with the ctor, the guards and `hjkl-xdg` patched for the experiment:
+
+- **Lookup log:** 47 hrdr-tui tests and 3 in `apps/hrdr` resolve a config or
+  data path while no guard is held, most of them by building an `App` without
+  the e2e `Harness`, which takes the shared side. The 47, and two of the 3, do
+  so more than once, against the rule above; they are tolerated because no
+  sibling state below changes their result, and a later change can end that.
+- **Seeded states:** the 47 passed on each of 460 distinct states of a sibling's
+  swapped root, taken at every path lookup and at the end of each swap (session
+  files and random values not counted as a difference), and with
+  `HRDR_SANDBOX=jail`, the one other variable a sibling sets. All 95 `apps/hrdr`
+  tests passed on the one state their only swapping test leaves, and with the
+  same variable.
+- **Root switch:** all 50 passed with the root switched to an empty one at each
+  of their lookups, for one lookup, for two, and for the rest of the test.
+
+Each method caught a reader planted for it: the log listed all 12 tests whose
+guard was removed, and the other two each failed a test written to read that
+way. No single planted reader was tried on all three.
+
+Not covered: Windows and macOS; a path built without `hjkl-xdg`; a switch
+mid-test to a sibling's filled root; a value a sibling caches for the whole
+process under its swapped root, which one process per test cannot show; and a
+sibling disturbed by what an unlocked test writes (two of the 47 write
+`install.key`). The integration tests of `apps/hrdr` swap nothing in their own
+process, so they have no such sibling.
+
 ## CI know-how
 
 - CI runs only on pushes to `main`, `v*` tags and `workflow_dispatch`; see
