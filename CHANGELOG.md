@@ -6,97 +6,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Breaking
-
-- The `cron_create`, `cron_cancel` and `cron_list` tools are gone, with their
-  scheduler and the saved `crons` list; the replacement is `shell` with
-  `background: true`, `type: "watch"` and `repeat: true`, for the main agent of
-  an interactive session only: a sub-agent or `hrdr run` is refused
-  `repeat: true`. Set times on the clock are gone with them — a watch starts its
-  command again after each run that exits 0, not at a set time — and so is
-  carrying on after a resume: `/clear`, `/new`, a session switch or a process
-  restart stops it, and the resume notice tells the model to start it again. An
-  old session's `crons` list still loads and is ignored. A profile whose
-  `tools:` list names `cron_*` ignores those names — they are dropped like any
-  other unknown tool name — and a saved sub-agent whose recorded allow-list
-  names one is refused on revive, as any unavailable allowed tool is. For
-  library users, `normalize_cron_goal_content` is now `normalize_goal_content`;
-  removed are `BackgroundKind::Cron`, `CronItem`, `ToolContext.crons`,
-  `ToolContext.cron_armed`, `arm_crons`, `de_optional_id`, the
-  `hrdr_agent::Cron` and `CronCreateTool`/`CronCancelTool`/`CronListTool`
-  re-exports, `SessionState::crons` and the `crons` argument of
-  `SessionState::sync_from`, `Agent::crons`, `Agent::arm_crons`,
-  `Agent::armed_crons_for_test`, `AgentHandover::arming_crons` and
-  `AgentHandle::patch_arm_crons`.
-- **`hrdr_tools` background API:** `BackgroundCommand` has a new required field
-  `repeat`, `BackgroundKind` a new variant `WatchRun`, and `ToolContext` the new
-  public fields `after_turn_end` (`AfterTurnEnd::Woken`, `WaitedFor` or
-  `NotWoken`) and `background_gate` (`BackgroundGate`, which a stop closes so
-  that nothing more is added to the background list beside it). `BackgroundTask`
-  has the new public fields `repeating_command` and `on_removed`, `CommandRun`
-  the new public field `saved_output` (`crates/hrdr-tools`), and
-  `PersistedBackgroundTask` the new public field `repeating_command`
-  (`crates/hrdr-agent`).
-- **Sandbox precedence API:** `AgentConfig::sandbox_flag`,
-  `SubagentProfile::builtin_only`, `PersistedSubagentRun::builtin_prisoner` and
-  `hrdr_app::LaunchOverrides::builtin_jail` are new public fields, and
-  `session_sandbox_after_profile` takes the flag's mode as `Option<SandboxMode>`
-  where it took `flag_given: bool`; `SandboxMode::more_confined` is gone
-  (`crates/hrdr-agent`, `crates/hrdr-app`, `crates/hrdr-tools`).
-
-### Added
-
-- **Every line of a session's or sub-agent's `.jsonl` event log carries
-  `at_ms`,** the unix-millisecond time the line was logged, so idle time and
-  late wakes can be read from the file — though an event the registry held back
-  (a notice mid-thought, a parked call's end) carries the time it was released
-  to the log, not the time it happened. A line that joins several streamed
-  deltas has the time of the first. Logs without it still load and read as
-  before (`crates/hrdr-agent`).
-- **`shell` has a `repeat` argument that keeps a background watch listening.**
-  With `background: true` and `type: "watch"`, `repeat: true` starts the command
-  again after every run that exits 0, at most once every 10 seconds and only
-  once the last run's report was delivered or removed, and wakes the model with
-  each run's output. A non-zero exit, a timeout (`timeout_secs` applies to each
-  run) or a failure to start ends the watch, and its last report says so.
-  `agent_cancel` stops it and discards its unread report. It also stops on exit,
-  on `/new` and on a switch to another session, and the next resume of its
-  session tells the model so. A very long command is saved shortened, and the
-  resume notice says so. A TODO's `waits_on` cannot name it, and the idle nudge
-  does not take it for stuck work. Only the main agent of an interactive session
-  can start one: a sub-agent or `hrdr run` is refused (a sub-agent is not woken
-  once its turn ends, and `hrdr run` takes another turn for each report, so a
-  repeating watch could keep it from ending) (`crates/hrdr-tools`,
-  `crates/hrdr-agent`, `crates/hrdr-tui`).
-
-### Changed
-
-- **Every workspace crate declares the Rust version it needs, 1.99.** Building
-  with an older compiler stops at once and names that version, where it used to
-  fail part-way with an unstable-feature error. When the lockfile is updated,
-  cargo now prefers dependency versions that support 1.99.
-- **`hrdr run` waits for running background work before exiting.** After a turn
-  ends — a step-limited turn included — it keeps waiting while active sub-agent
-  work or any background row still running that reports by itself (of any kind,
-  except a repeating watch) remains, and gives owed reports a turn instead of
-  dropping them; `--max-steps` counts per turn (exit `3` after the wait and
-  report turns), `--max-cost` is checked before the next model call (exit `4`),
-  and follow-up turns are bounded only by `--max-cost`. The `[waiting …]`
-  heartbeat names that work too (`background work` when nothing can be named),
-  and the idle nudge applies during the whole wait (`apps/hrdr`).
-- **A finished one-shot watch says that it has ended** and is no longer
-  listening, and that `repeat: true` keeps one listening (`crates/hrdr-tools`).
-- **The start message and the `background` description of a `shell` command say
-  what happens after the turn ends for each kind of agent** — an interactive
-  main agent is woken, `hrdr run`'s main agent has its run wait and give owed
-  reports a turn, and a sub-agent is not woken and is told to use the foreground
-  with a larger `timeout_secs` — instead of promising an idle wake to a
-  sub-agent (`crates/hrdr-tools`).
-- **A command-line sandbox flag now overrides a profile's `sandbox:`, stricter
-  or looser, for the main, delegated and restored agents.** Only a forced jail
-  and the built-in `prisoner` win over it. A jailed run saved by an earlier
-  version stays jailed (`crates/hrdr-agent`, `crates/hrdr-tui`, `apps/hrdr`).
-
 ### Fixed
 
 - **`/quit`, `/q`, `:x` and `:exit` quit on the first `Enter`.** The completion
@@ -123,6 +32,114 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`/find ar` searches for "ar".** `Enter` replaced a text that occurs in
   `clear` or in "drop the search" by `clear`, which drops the search. `clear` is
   offered only for its beginning now (`crates/hrdr-app`).
+
+## [0.36.0] - 2026-12-26
+
+### Breaking
+
+- The `cron_create`, `cron_cancel` and `cron_list` tools are gone, with their
+  scheduler and the saved `crons` list; the replacement is `shell` with
+  `background: true`, `type: "watch"` and `repeat: true`, for the main agent of
+  an interactive session only: a sub-agent or `hrdr run` is refused
+  `repeat: true`. Set times on the clock are gone with them — a watch starts its
+  command again after each run that exits 0, not at a set time — and so is
+  carrying on after a resume: `/clear`, `/new`, a session switch or a process
+  restart stops it, and the resume notice tells the model to start it again. An
+  old session's `crons` list still loads and is ignored. A profile whose
+  `tools:` list names `cron_*` ignores those names — they are dropped like any
+  other unknown tool name — and a saved sub-agent whose recorded allow-list
+  names one is refused on revive, as any unavailable allowed tool is, unless a
+  command-line sandbox flag changes the mode it runs in, in which case the name
+  is dropped. For library users, `normalize_cron_goal_content` is now
+  `normalize_goal_content`; removed are `BackgroundKind::Cron`, `CronItem`,
+  `ToolContext.crons`, `ToolContext.cron_armed`, `arm_crons`, `de_optional_id`,
+  the `hrdr_agent::Cron` and `CronCreateTool`/`CronCancelTool`/`CronListTool`
+  re-exports, `SessionState::crons` and the `crons` argument of
+  `SessionState::sync_from`, `Agent::crons`, `Agent::arm_crons`,
+  `Agent::armed_crons_for_test`, `AgentHandover::arming_crons` and
+  `AgentHandle::patch_arm_crons`.
+- **`hrdr_tools` background API:** `BackgroundCommand` has a new required field
+  `repeat`, `BackgroundKind` a new variant `WatchRun`, and `ToolContext` the new
+  public fields `after_turn_end` (`AfterTurnEnd::Woken`, `WaitedFor` or
+  `NotWoken`), which defaults to `NotWoken` and which a frontend that wakes or
+  waits for its agent sets with `Agent::set_after_turn_end`
+  (`crates/hrdr-agent`), and `background_gate` (`BackgroundGate`, which a stop
+  closes so that nothing more is added to the background list beside it).
+  `BackgroundTask` has the new public fields `repeating_command` and
+  `on_removed`, `CommandRun` the new public field `saved_output`
+  (`crates/hrdr-tools`), and `PersistedBackgroundTask` the new public field
+  `repeating_command` (`crates/hrdr-agent`).
+- **A command-line sandbox flag now overrides a profile's `sandbox:`, stricter
+  or looser, for the main, delegated and restored agents.** For the main agent,
+  `--sandbox`, `--no-sandbox` and `--yolo` used to keep the more confined of the
+  flag and a profile's declared mode, while a delegated agent whose profile
+  declares a mode, and a restored agent, kept their own mode or could be refused
+  when the flag was stricter. A flag can now loosen a profile as well as tighten
+  it. Only a forced jail and the built-in `prisoner` win over the flag. A jailed
+  run saved by an earlier version stays jailed (`crates/hrdr-agent`,
+  `crates/hrdr-tui`, `apps/hrdr`).
+- **Sandbox precedence API:** `AgentConfig::sandbox_flag`,
+  `SubagentProfile::builtin_only`, `PersistedSubagentRun::builtin_prisoner` and
+  `hrdr_app::LaunchOverrides::builtin_jail` are new public fields, and
+  `session_sandbox_after_profile` takes the flag's mode as `Option<SandboxMode>`
+  where it took `flag_given: bool`; `SandboxMode::more_confined` is gone
+  (`crates/hrdr-agent`, `crates/hrdr-app`, `crates/hrdr-tools`).
+
+### Added
+
+- **Every line of a session's or sub-agent's `.jsonl` event log carries
+  `at_ms`,** the unix-millisecond time the line was logged, so idle time and
+  late wakes can be read from the file — though an event the registry held back
+  (a notice mid-thought, a parked call's end) carries the time it was released
+  to the log, not the time it happened. A line that joins several streamed
+  deltas has the time of the first. Logs without it still load and read as
+  before (`crates/hrdr-agent`).
+- **`shell` has a `repeat` argument that keeps a background watch listening.**
+  With `background: true` and `type: "watch"`, `repeat: true` starts the command
+  again after every run that exits 0, at most once every 10 seconds and only
+  once the last run's report was delivered or removed, and wakes the model with
+  each run's output. A non-zero exit, a timeout (`timeout_secs` applies to each
+  run) or a failure to start ends the watch, and its last report says so.
+  `agent_cancel` stops it and discards its unread report. It also stops on exit,
+  on `/clear` or `/new` and on a switch to another session, and the next resume
+  of its session tells the model so. A very long command is saved shortened, and
+  the resume notice says so. Where a guardrail asks before the command, the one
+  approval covers every run, and the question says so. A TODO's `waits_on`
+  cannot name it, and the idle nudge does not take it for stuck work. Only the
+  main agent of an interactive session can start one: a sub-agent or `hrdr run`
+  is refused (a sub-agent is not woken once its turn ends, and `hrdr run` takes
+  another turn for each report, so a repeating watch could keep it from ending)
+  (`crates/hrdr-tools`, `crates/hrdr-agent`, `crates/hrdr-tui`).
+
+### Changed
+
+- **Every workspace crate declares the Rust version it needs, 1.99.** Building
+  with an older compiler stops at once and names that version, where it used to
+  fail part-way with an unstable-feature error. When the lockfile is updated,
+  cargo now prefers dependency versions that support 1.99.
+- **`hrdr run` waits for running background work before exiting.** After a turn
+  ends — a step-limited turn included — it keeps waiting while active sub-agent
+  work or a running background task of any kind that reports by itself remains,
+  and gives owed reports a turn instead of dropping them; `--max-steps` counts
+  per turn (exit `3` after the wait and report turns), `--max-cost` is checked
+  before the next model call (exit `4`), and follow-up turns are bounded only by
+  `--max-cost`. The `[waiting …]` heartbeat names that work too
+  (`background work` when nothing can be named), and the idle nudge applies
+  during the whole wait. A server left running in the background therefore keeps
+  the run open until its `timeout_secs`, unless the model cancels it
+  (`apps/hrdr`).
+- **A finished one-shot watch says that it has ended** and is no longer
+  listening; an interactive main agent is also told that `repeat: true` keeps
+  one listening (`crates/hrdr-tools`).
+- **The start message and the `background` description of a `shell` command say
+  what happens after the turn ends for each kind of agent** — an interactive
+  main agent is woken, `hrdr run`'s main agent has its run wait and give owed
+  reports a turn, and a sub-agent is not woken and is told to use the foreground
+  with a larger `timeout_secs` — instead of promising an idle wake to a
+  sub-agent (`crates/hrdr-tools`).
+
+### Fixed
+
 - **Resuming a conversation in jail stops the earlier background work.** The
   running sub-agents, background commands and watches of the conversation before
   it end, as do the commands those sub-agents started. `/new` and `/clear` now
@@ -138,13 +155,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   answered a `waits_on` of `0` with a note about a dropped `#0` link. Ids start
   at 1, so `0` now means no link in `todo_create` and clears the link in
   `todo_update`, as `null` does (`crates/hrdr-tools`).
-- **A foreground `shell` command killed at its deadline suggests the
-  background** when it may have been waiting on a lock or a queue for an
-  interactive main agent and for `hrdr run`'s main agent (`background: true`
-  with a `timeout_secs` that covers the wait), and suggests a larger foreground
-  `timeout_secs` to a sub-agent, which nothing wakes. The prompt asks for one
-  background command per lock wait instead of a chain under one timeout
-  (`crates/hrdr-tools`, `crates/hrdr-agent`).
+- **The timeout message of a foreground `shell` command says what to do if it
+  was waiting on a lock or a queue:** the main agent of an interactive session
+  or of `hrdr run` is told to use `background: true` with a `timeout_secs` that
+  covers the wait, and a sub-agent, which nothing wakes, a larger foreground
+  `timeout_secs`. The prompt asks for one background command per lock wait
+  instead of a chain under one timeout (`crates/hrdr-tools`,
+  `crates/hrdr-agent`).
 
 ## [0.35.0] - 2026-12-26
 
@@ -11423,7 +11440,8 @@ Together with the block cache, a 2000-entry transcript now draws in **0.39ms**
   more terminals than Shift+Enter); Shift+Enter still works where the terminal
   reports it, and `\`+Enter works everywhere.
 
-[Unreleased]: https://github.com/kryptic-sh/hrdr/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/kryptic-sh/hrdr/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/kryptic-sh/hrdr/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/kryptic-sh/hrdr/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/kryptic-sh/hrdr/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/kryptic-sh/hrdr/compare/v0.32.0...v0.33.0
