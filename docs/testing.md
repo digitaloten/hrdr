@@ -207,14 +207,6 @@ passes. Not everything user-level is under those two roots: `user_agent_dirs`
 `HOME`, which stays the sandbox home the whole test binary shares, so
 `with_test_env` does not isolate it — a test must not write there.
 
-## Debug builds
-
-Dev builds use `debug = "line-tables-only"` for workspace crates and
-`debug = false` for dependencies, so workspace backtrace frames name file and
-line while dependency frames show only the function name. Set
-`CARGO_PROFILE_DEV_DEBUG=full` to bring local variables back for workspace
-crates in both builds and tests. Dependencies stay without debug info.
-
 Two traps in that experiment. If environment variables switch the patched ctor
 on, clear them once they are read: some tests start their own binary as a child,
 which inherits them and then fails for no real reason. And seed the roots only
@@ -249,6 +241,14 @@ process under its swapped root, which one process per test cannot show; and a
 sibling disturbed by what an unlocked test writes (two of the 47 write
 `install.key`). The integration tests of `apps/hrdr` swap nothing in their own
 process, so they have no such sibling.
+
+## Debug builds
+
+Dev builds use `debug = "line-tables-only"` for workspace crates and
+`debug = false` for dependencies, so workspace backtrace frames name file and
+line while dependency frames show only the function name. Set
+`CARGO_PROFILE_DEV_DEBUG=full` to bring local variables back for workspace
+crates in both builds and tests. Dependencies stay without debug info.
 
 ## CI know-how
 
