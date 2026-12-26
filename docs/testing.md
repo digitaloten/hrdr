@@ -122,6 +122,13 @@ must compare `unwrapped` text or a wrap inside the searched phrase breaks the
   Mutation-check the pty tests with the same `--workspace` flag the gate uses,
   or `touch apps/hrdr/src/main.rs` after restoring.
 
+- **Do not trust a LEAK mark from nextest on macOS before 0.9.145.** A test
+  could inherit the output pipe of another one started at the same moment, and
+  the other one was then marked (nextest #3553). On 2026-12-26, 0.9.140 marked
+  two tests once each in six full runs, most likely for this reason: neither was
+  found to leave a process that holds its output. A mark from a newer version is
+  worth a look.
+
 - **`current_exe()` is the test binary inside a unit test.** A backend that
   re-execs hrdr therefore re-executes libtest and wedges the run; anything
   exercising the real wrapper belongs in `apps/hrdr/tests/`, where

@@ -2,7 +2,7 @@
 
 Raised 2026-10-09.
 
-**Open:** seven unattributed or unreproduced flakes, and one theoretical:
+**Open:** six unattributed or unreproduced flakes, and one theoretical:
 
 - `a_real_tool_round_keeps_the_scrolled_up_viewport` failed once with
   `Elapsed(())` and leaked tempdirs into `/tmp`; never attributed.
@@ -34,13 +34,6 @@ Raised 2026-10-09.
   `--no-fail-fast` into a log file and list hrdr-app lib tests that write config
   without `with_test_env`'s lock; detail in
   `docs/testing.md#config-mutation-flake`.
-- nextest marked two tests LEAK on macOS (2026-12-26, passed, but a process
-  still held the test's output afterwards), once each in three full runs:
-  `lsp::tests::an_idle_auto_client_is_stopped_and_restarted_on_the_next_edit`
-  (hrdr-tools) and
-  `a_jailed_run_with_no_servers_configured_prints_no_mcp_notice`
-  (`headless.rs`). Not looked into: a child that outlives its test, or one that
-  ends just after it.
 - Theoretical, never seen to fail (found by reading, 2026-12-26):
   `only_an_unheld_sandbox_is_abandoned` (hrdr-test-support) drops a file lock
   and expects it to be free at once. The lock belongs to the open file, and a
