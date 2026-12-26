@@ -1622,7 +1622,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1650,7 +1650,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr-agent"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1683,7 +1683,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr-app"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "anyhow",
  "capr",
@@ -1705,7 +1705,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr-editor"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "crossterm",
  "hjkl-buffer",
@@ -1722,7 +1722,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr-llm"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -1742,7 +1742,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr-test-support"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "ctor",
  "dtor",
@@ -1752,7 +1752,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr-tools"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1782,7 +1782,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr-transcript"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "hrdr-test-support",
  "jiff",
@@ -1792,7 +1792,7 @@ dependencies = [
 
 [[package]]
 name = "hrdr-tui"
-version = "0.35.0"
+version = "0.36.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -2282,9 +2282,9 @@ dependencies = [
 
 [[package]]
 name = "kasuari"
-version = "0.4.14"
+version = "0.4.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82a1d2c63c83d511300a4f78d20b31379a10a8196501907b3a15fa18b6ed8278"
+checksum = "2ce91890d168e4979e31dd7f1f1f413294031d219d4e33ced1a2c6adda76bb92"
 dependencies = [
  "hashbrown",
  "portable-atomic",
@@ -3025,9 +3025,9 @@ dependencies = [
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.108"
+version = "1.0.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1963008aae6e8f70ab88410a96388f7c8b11b0e49e6bc8f346fbb2fb4f25985c"
+checksum = "34611df00ec4384840ce3db3961b9140195898b223594a99760834a95c39a2b0"
 dependencies = [
  "unicode-ident",
 ]
