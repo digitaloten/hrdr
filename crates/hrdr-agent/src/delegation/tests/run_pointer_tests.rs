@@ -22,6 +22,57 @@ fn the_file_id_counter_walks_past_the_runs_already_on_disk() {
     assert_eq!(id, 8, "the run's id is its transcript number");
 }
 
+/// An `agent` call can finish spawning after its agent was replaced: the run it
+/// publishes then is aborted, as nothing could stop it later.
+#[tokio::test]
+async fn a_spawn_by_a_replaced_agent_keeps_no_worker() {
+    let dir = tempfile::tempdir().unwrap();
+    let live = AgentRegistry::new();
+    let handles = bg_handles();
+    let slots = Arc::new(SubagentSlots::default());
+    let slot = slots.acquire(false, 1).expect("a free read-only slot");
+    live.background_gate().close();
+    // Accepts and never answers: a worker that goes on stays in its request.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+
+    spawn_background(
+        AgentConfig {
+            cwd: dir.path().to_path_buf(),
+            base_url: format!("http://{}/v1", silent.local_addr().unwrap()),
+            read_only: true,
+            sandbox: hrdr_tools::SandboxMode::Read,
+            ..Default::default()
+        },
+        "look".to_string(),
+        Vec::new(),
+        "sub-task".to_string(),
+        None,
+        slot,
+        Arc::clone(&slots),
+        1,
+        &Default::default(),
+        &handles,
+        Arc::new(std::sync::Mutex::new(0.0)),
+        Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        None,
+        None,
+        live,
+        false,
+    )
+    .await
+    .expect("the spawn returns its acknowledgement");
+
+    assert!(handles.lock().unwrap().is_empty());
+    // An aborted worker drops its slot; a detached one would keep it.
+    tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        while slots.live(false) > 0 {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("the worker is aborted");
+}
+
 /// A background spawn records the run it just started, naming the very
 /// transcript file it opened — the pointer a session save carries. Cancelling
 /// it stamps the end time on that same record.
@@ -62,6 +113,7 @@ async fn a_spawn_records_the_transcript_it_opened() {
         None,
         cell,
         live.clone(),
+        false,
     )
     .await
     .expect("the spawn returns its acknowledgement");
@@ -172,6 +224,7 @@ async fn a_new_subagents_task_id_pane_key_and_transcript_number_are_one_id() {
         None,
         cell,
         live.clone(),
+        false,
     )
     .await
     .expect("the spawn returns its acknowledgement");
@@ -244,6 +297,7 @@ async fn a_spawn_records_the_canonical_cwd_through_a_symlink() {
         None,
         cell,
         live.clone(),
+        false,
     )
     .await
     .expect("the spawn returns its acknowledgement");

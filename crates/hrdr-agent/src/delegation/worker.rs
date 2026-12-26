@@ -126,6 +126,7 @@ pub(super) async fn spawn_background(
     lsp: Option<Arc<hrdr_tools::LspRegistry>>,
     transcript_dir: ChildDirCell,
     live: AgentRegistry,
+    builtin_prisoner: bool,
 ) -> Result<String> {
     let tool_id_for_live = tool_id.clone();
     let label_for_live = label.clone();
@@ -297,6 +298,7 @@ pub(super) async fn spawn_background(
             read_only: cfg_read_only,
             allowed_tools: cfg_allowed_tools,
             sandbox: cfg_sandbox,
+            builtin_prisoner: Some(builtin_prisoner),
             unix_style_paths: snapshot.unix_style_paths,
             finished_at: None,
         });
@@ -352,11 +354,18 @@ pub(super) async fn spawn_background(
         cap,
         registry.clone(),
         reg_done,
-        live,
+        live.clone(),
         live_done,
         WorkerStart::Fresh { slot, opening },
     );
     publication.publish(id, handle);
+    // The `agent` call of an agent replaced meanwhile. Its gate closes before
+    // the handles are drained, so this run is either drained or seen here.
+    if live.background_gate().is_closed() {
+        for (_, worker) in lock_task_handles(handles, id).extract_if(.., |(i, _)| *i == id) {
+            worker.abort();
+        }
+    }
     let isolation = if cfg_read_only {
         ""
     } else {

@@ -29,12 +29,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Agent::armed_crons_for_test`, `AgentHandover::arming_crons` and
   `AgentHandle::patch_arm_crons`.
 - **`hrdr_tools` background API:** `BackgroundCommand` has a new required field
-  `repeat`, `BackgroundKind` a new variant `WatchRun`, and `ToolContext` a new
-  public field `after_turn_end` (`AfterTurnEnd::Woken`, `WaitedFor` or
-  `NotWoken`). `BackgroundTask` has the new public fields `repeating_command`
-  and `on_removed`, `CommandRun` the new public field `saved_output`
-  (`crates/hrdr-tools`), and `PersistedBackgroundTask` the new public field
-  `repeating_command` (`crates/hrdr-agent`).
+  `repeat`, `BackgroundKind` a new variant `WatchRun`, and `ToolContext` the new
+  public fields `after_turn_end` (`AfterTurnEnd::Woken`, `WaitedFor` or
+  `NotWoken`) and `background_gate` (`BackgroundGate`, which a stop closes so
+  that nothing more is added to the background list beside it). `BackgroundTask`
+  has the new public fields `repeating_command` and `on_removed`, `CommandRun`
+  the new public field `saved_output` (`crates/hrdr-tools`), and
+  `PersistedBackgroundTask` the new public field `repeating_command`
+  (`crates/hrdr-agent`).
+- **Sandbox precedence API:** `AgentConfig::sandbox_flag`,
+  `SubagentProfile::builtin_only`, `PersistedSubagentRun::builtin_prisoner` and
+  `hrdr_app::LaunchOverrides::builtin_jail` are new public fields, and
+  `session_sandbox_after_profile` takes the flag's mode as `Option<SandboxMode>`
+  where it took `flag_given: bool`; `SandboxMode::more_confined` is gone
+  (`crates/hrdr-agent`, `crates/hrdr-app`, `crates/hrdr-tools`).
 
 ### Added
 
@@ -99,12 +107,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reports a turn, and a sub-agent is not woken and is told to use the foreground
   with a larger `timeout_secs` — instead of promising an idle wake to a
   sub-agent (`crates/hrdr-tools`).
+- **A command-line sandbox flag now overrides a profile's `sandbox:`, stricter
+  or looser, for the main, delegated and restored agents.** Only a forced jail
+  and the built-in `prisoner` win over it. A jailed run saved by an earlier
+  version stays jailed (`crates/hrdr-agent`, `crates/hrdr-tui`, `apps/hrdr`).
 
 ### Fixed
 
 - **A message sent in the moment a turn ends starts a turn that keeps running.**
   The end of the first turn could mark the new one idle, so that `Esc` no longer
   stopped it (`crates/hrdr-tui`).
+- **Resuming a conversation in jail stops the earlier background work.** The
+  running sub-agents, background commands and watches of the conversation before
+  it end, as do the commands those sub-agents started. `/new` and `/clear` now
+  stop sub-agents' commands too (`crates/hrdr-tui`, `crates/hrdr-agent`,
+  `crates/hrdr-tools`).
 - **OpenAI models over the ChatGPT login can leave optional tool parameters
   out.** They could fill every one with an empty value (`""`, `0`) and have the
   call refused, then repeat it until the step limit, because OpenAI's Responses
