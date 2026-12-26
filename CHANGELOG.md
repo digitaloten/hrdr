@@ -76,9 +76,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   quit word that is part of a custom command's name, as `:q` can be, had the
   same trouble. A row picked below the first is still filled in
   (`crates/hrdr-tui`).
+- **`/load` no longer turns into `/reload` on `Enter`.** `/load`, `/search`,
+  `/previous`, `/system`, `/rails` and `/temperature` ran if sent, but the
+  completion popup did not know them and replaced them by its first row. They
+  are aliases like `/clear` now, `/todos` and `/todottl` too, so the popup shows
+  their command and offers its arguments (`crates/hrdr-app`, `crates/hrdr-tui`).
 - **A message sent in the moment a turn ends starts a turn that keeps running.**
   The end of the first turn could mark the new one idle, so that `Esc` no longer
   stopped it (`crates/hrdr-tui`).
+- **`/find ar` searches for "ar".** `Enter` replaced a text that occurs in
+  `clear` or in "drop the search" by `clear`, which drops the search. `clear` is
+  offered only for its beginning now (`crates/hrdr-app`).
 - **A foreground `shell` command killed at its deadline suggests the
   background** when it may have been waiting on a lock or a queue:
   `background: true` with a `timeout_secs` that covers the wait; in a sub-agent
