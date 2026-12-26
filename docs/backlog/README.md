@@ -16,7 +16,6 @@
 - [Delete the back-compat paths that break “no migration before 1.0”](back-compat-paths-removal.md)
 - [`AgentEntry.model` still splits the model identity](agent-entry-model-ref.md)
 - [ACP tool calls carry backend shapes into the transcript](acp-tool-call-canonical-kind.md)
-- [An explicit sandbox flag always wins](sandbox-flag-caps-delegated-agents.md)
 - [No default limit on sub-agent counts](subagent-count-limits.md)
 
 ## CI and dependencies
@@ -132,7 +131,6 @@
 - [Ctrl+Enter cannot interrupt a focused sub-agent](ctrl-enter-interrupts-subagent.md)
 - [Detaching a running call: live log routing](detaching-running-call-live-log-routing.md)
 - [Durable session-scoped error/warning panel (`F2` + `/errors`)](durable-error-warning-panel.md)
-- [Headless `hrdr run` drops background command reports](headless-run-drops-background-reports.md)
 - [hudr status row: compatibility shapes, wrap layout, config refresh, and a panicking runner](hudr-status-row.md)
 - [Move to hudr 0.8.0 and its new layouts](hudr-layout-options.md)
 - [The single `turn_handle` slot: late `Done`, a main turn over a sub-agent compaction, and per-pane cancellation](single-turn-handle.md)

@@ -17,6 +17,9 @@ impl App {
     pub(super) fn force_jail_agent(&mut self) -> Result<(), String> {
         let mut cfg = self.cfg.clone();
         cfg.apply_jail();
+        // A forced jail outranks any launch sandbox flag, including across a
+        // later config reload and `/resume` out-of-jail prompt.
+        self.launch_overrides.sandbox_flag = None;
         cfg.cwd = self.dir_cwd.clone();
         let mut agent = match Agent::new(cfg.clone()) {
             Ok(agent) => agent,
@@ -28,10 +31,13 @@ impl App {
             self.messaging.enabled_view(),
             self.messaging.remote_messaging(),
         );
-        // The registry goes with the agent it belongs to, so stop what nothing
-        // could reach afterwards, and what would run on outside the jail.
-        hrdr_tools::stop_repeating_watches(&self.background_tasks);
-        agent.set_wakes_when_idle(true);
+        // The registry goes with the agent it belongs to, so stop its work, which
+        // nothing could reach afterwards and which would run on outside the
+        // jail.
+        self.agent.retire_background_work();
+        // Its ids start over in the new registry.
+        self.user_shell = None;
+        agent.set_after_turn_end(hrdr_tools::AfterTurnEnd::Woken);
         let registry = agent.registry();
         registry.set_cross_session_messaging(self.messaging.cross_session_context());
         let todos = agent.todos();

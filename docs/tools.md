@@ -335,12 +335,13 @@ break the 1:1 byte-offset recovery), and pi's duplicate-line alignment machinery
   steering with `session_message`. It re-arms for another full interval after
   each fire or change in state, never fires without running background work, the
   TUI reads the setting live on each poll while headless `hrdr run` reads it
-  once at startup, applies it only while waiting on active sub-agent work, and
-  does not idle-nudge delegated sub-agents directly. Independently of this
-  timer, headless `hrdr run` emits a progress heartbeat every 30 s while waiting
-  on active background sub-agents: `[waiting …]` on stderr by default, a
-  `notice` event under `--json` (which takes precedence over `--quiet`), and
-  nothing under `--quiet` without `--json`.
+  once at startup, applies it only while waiting on active background work
+  (sub-agents, running background commands, detached tool calls), and does not
+  idle-nudge delegated sub-agents directly. Independently of this timer,
+  headless `hrdr run` emits a progress heartbeat every 30 s while waiting on
+  active background work: `[waiting …]` on stderr by default, a `notice` event
+  under `--json` (which takes precedence over `--quiet`), and nothing under
+  `--quiet` without `--json`.
 - **Old session files.** A file written with the earlier `goals` list loads with
   no goal: `SessionState` ignores the unknown key, so nothing is migrated.
 
@@ -352,9 +353,14 @@ break the 1:1 byte-offset recovery), and pi's duplicate-line alignment machinery
   was killed at 3600 s before the third had started (2026-12-26). So the timeout
   message of a foreground command suggests `background: true` with a
   `timeout_secs` that covers the wait, and the prompt asks for one background
-  command per lock wait. A background command's message does not suggest it, and
-  a sub-agent or `hrdr run` is told to give the foreground command a larger
-  `timeout_secs`: `hrdr run` exits without waiting for background commands.
+  command per lock wait. A background command's message does not suggest it.
+  Which advice a foreground timeout gives keys on `ToolContext::after_turn_end`:
+  an interactive main agent (`AfterTurnEnd::Woken`) and `hrdr run`'s main agent
+  (`AfterTurnEnd::WaitedFor`) are suggested `background: true`, because the
+  report reaches them after the turn ends (`hrdr run` waits for it and gives its
+  report a turn), while a sub-agent (`AfterTurnEnd::NotWoken`), which is not
+  woken once its turn ends, is told to run it in the foreground with a larger
+  `timeout_secs` instead.
 - **Not chosen** (decided 2026-12-26): a longer default timeout for commands
   that start with `gatr`, and starting the timeout when the lock is taken. hrdr
   cannot see when another program takes its lock. When the prompt names `gatr`
@@ -373,13 +379,14 @@ break the 1:1 byte-offset recovery), and pi's duplicate-line alignment machinery
   forgot once, and twelve messages waited unread for more than ten minutes. Not
   chosen: a nudge at the end of a turn when a watch started before is no longer
   running, since it leaves the step in the model's hands.
-- **Only where a report wakes the agent.** `ToolContext::wakes_when_idle` is
-  true for the main agent of a TUI session alone, and `repeat: true` is refused
-  elsewhere. Nothing touches a sub-agent's own rows when it is released,
-  cancelled, expires or its parent clears, and a settled sub-agent is not woken
-  by them, so its watch would run unread until hrdr exits. `hrdr run` takes
-  another turn for each report, so a repeating watch could keep it from ending.
-  The signal is not derived from `ask`, which a user can turn off.
+- **Only where a report wakes the agent.** `ToolContext::after_turn_end` is
+  `AfterTurnEnd::Woken` for the main agent of a TUI session alone, and
+  `repeat: true` is refused elsewhere. Nothing touches a sub-agent's own rows
+  when it is released, cancelled, expires or its parent clears, and a settled
+  sub-agent is not woken by them, so its watch would run unread until hrdr
+  exits. `hrdr run` takes another turn for each report, so a repeating watch
+  could keep it from ending. The signal is not derived from `ask`, which a user
+  can turn off.
 - **One row for the watch, one per report.** The watch's `Command` row stays
   running, so its id, the panel and `agent_cancel` hold for its whole life. Each
   successful run is pushed as a finished row of its own
@@ -394,18 +401,20 @@ break the 1:1 byte-offset recovery), and pi's duplicate-line alignment machinery
   ends the watch, and its last report says that it is no longer listening. A
   one-shot watch's report says the same. `timeout_secs` applies to each run, so
   a quiet spell longer than it ends the watch.
-- **It does not outlive its session.** `/clear` and `/new`, a session switch and
-  the resume into jail that replaces the agent stop repeating watches first
-  (`stop_repeating_watches`), so one session's events never wake another and no
-  watch runs on under an older sandbox. The saved session keeps the watch
-  through a clean exit too (`PersistedBackgroundTask::repeating_command`). The
-  watch's next resume tells the model that it stopped and what its command was,
-  because the history still says that it listens. A command longer than
-  `REPEATING_COMMAND_MAX_CHARS` is saved shortened, and the notice then says not
-  to start the cut text. A report not delivered by then is lost and its event
-  was already taken, so the model is also told to check the source for what it
-  missed. Known limit: a queued save of the session left is dropped on a session
-  switch, so its watch is missing from that resume's notice
+- **It does not outlive its session.** `/clear`, `/new` and a session switch
+  stop repeating watches first (`stop_repeating_watches`), so one session's
+  events never wake another. The resume into jail that replaces the agent stops
+  them with the rest of its background work
+  (`AgentHandle::retire_background_work`), so no watch runs on under an older
+  sandbox. The saved session keeps the watch through a clean exit too
+  (`PersistedBackgroundTask::repeating_command`). The watch's next resume tells
+  the model that it stopped and what its command was, because the history still
+  says that it listens. A command longer than `REPEATING_COMMAND_MAX_CHARS` is
+  saved shortened, and the notice then says not to start the cut text. A report
+  not delivered by then is lost and its event was already taken, so the model is
+  also told to check the source for what it missed. Known limit: a queued save
+  of the session left is dropped on a session switch, so its watch is missing
+  from that resume's notice
   ([backlog item](backlog/queued-save-dropped-on-session-switch.md)).
 - **A fork is told too.** `Session::fork` keeps its source's repeating watches
   in the saved list, so the copy hears that they do not listen in it, though the

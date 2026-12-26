@@ -29,11 +29,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Agent::armed_crons_for_test`, `AgentHandover::arming_crons` and
   `AgentHandle::patch_arm_crons`.
 - **`hrdr_tools` background API:** `BackgroundCommand` has a new required field
-  `repeat`, `BackgroundKind` a new variant `WatchRun`, and `ToolContext` a new
-  public field `wakes_when_idle`. `BackgroundTask` has the new public fields
-  `repeating_command` and `on_removed`, `CommandRun` the new public field
-  `saved_output` (`crates/hrdr-tools`), and `PersistedBackgroundTask` the new
-  public field `repeating_command` (`crates/hrdr-agent`).
+  `repeat`, `BackgroundKind` a new variant `WatchRun`, and `ToolContext` the new
+  public fields `after_turn_end` (`AfterTurnEnd::Woken`, `WaitedFor` or
+  `NotWoken`) and `background_gate` (`BackgroundGate`, which a stop closes so
+  that nothing more is added to the background list beside it). `BackgroundTask`
+  has the new public fields `repeating_command` and `on_removed`, `CommandRun`
+  the new public field `saved_output` (`crates/hrdr-tools`), and
+  `PersistedBackgroundTask` the new public field `repeating_command`
+  (`crates/hrdr-agent`).
+- **Sandbox precedence API:** `AgentConfig::sandbox_flag`,
+  `SubagentProfile::builtin_only`, `PersistedSubagentRun::builtin_prisoner` and
+  `hrdr_app::LaunchOverrides::builtin_jail` are new public fields, and
+  `session_sandbox_after_profile` takes the flag's mode as `Option<SandboxMode>`
+  where it took `flag_given: bool`; `SandboxMode::more_confined` is gone
+  (`crates/hrdr-agent`, `crates/hrdr-app`, `crates/hrdr-tools`).
 
 ### Added
 
@@ -66,12 +75,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with an older compiler stops at once and names that version, where it used to
   fail part-way with an unstable-feature error. When the lockfile is updated,
   cargo now prefers dependency versions that support 1.99.
+- **`hrdr run` waits for running background work before exiting.** After a turn
+  ends — a step-limited turn included — it keeps waiting while active sub-agent
+  work or any background row still running that reports by itself (of any kind,
+  except a repeating watch) remains, and gives owed reports a turn instead of
+  dropping them; `--max-steps` counts per turn (exit `3` after the wait and
+  report turns), `--max-cost` is checked before the next model call (exit `4`),
+  and follow-up turns are bounded only by `--max-cost`. The `[waiting …]`
+  heartbeat names that work too (`background work` when nothing can be named),
+  and the idle nudge applies during the whole wait (`apps/hrdr`).
 - **A finished one-shot watch says that it has ended** and is no longer
   listening, and that `repeat: true` keeps one listening (`crates/hrdr-tools`).
 - **The start message and the `background` description of a `shell` command say
-  where a background report does not wake the agent** — a sub-agent once its
-  turn ends, and `hrdr run`, which exits without waiting for background commands
-  — instead of promising a wake there (`crates/hrdr-tools`).
+  what happens after the turn ends for each kind of agent** — an interactive
+  main agent is woken, `hrdr run`'s main agent has its run wait and give owed
+  reports a turn, and a sub-agent is not woken and is told to use the foreground
+  with a larger `timeout_secs` — instead of promising an idle wake to a
+  sub-agent (`crates/hrdr-tools`).
+- **A command-line sandbox flag now overrides a profile's `sandbox:`, stricter
+  or looser, for the main, delegated and restored agents.** Only a forced jail
+  and the built-in `prisoner` win over it. A jailed run saved by an earlier
+  version stays jailed (`crates/hrdr-agent`, `crates/hrdr-tui`, `apps/hrdr`).
 
 ### Fixed
 
@@ -99,6 +123,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`/find ar` searches for "ar".** `Enter` replaced a text that occurs in
   `clear` or in "drop the search" by `clear`, which drops the search. `clear` is
   offered only for its beginning now (`crates/hrdr-app`).
+- **Resuming a conversation in jail stops the earlier background work.** The
+  running sub-agents, background commands and watches of the conversation before
+  it end, as do the commands those sub-agents started. `/new` and `/clear` now
+  stop sub-agents' commands too (`crates/hrdr-tui`, `crates/hrdr-agent`,
+  `crates/hrdr-tools`).
 - **OpenAI models over the ChatGPT login can leave optional tool parameters
   out.** They could fill every one with an empty value (`""`, `0`) and have the
   call refused, then repeat it until the step limit, because OpenAI's Responses
@@ -110,11 +139,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   at 1, so `0` now means no link in `todo_create` and clears the link in
   `todo_update`, as `null` does (`crates/hrdr-tools`).
 - **A foreground `shell` command killed at its deadline suggests the
-  background** when it may have been waiting on a lock or a queue:
-  `background: true` with a `timeout_secs` that covers the wait; in a sub-agent
-  or `hrdr run` it suggests a larger foreground `timeout_secs` instead. The
-  prompt asks for one background command per lock wait instead of a chain under
-  one timeout (`crates/hrdr-tools`, `crates/hrdr-agent`).
+  background** when it may have been waiting on a lock or a queue for an
+  interactive main agent and for `hrdr run`'s main agent (`background: true`
+  with a `timeout_secs` that covers the wait), and suggests a larger foreground
+  `timeout_secs` to a sub-agent, which nothing wakes. The prompt asks for one
+  background command per lock wait instead of a chain under one timeout
+  (`crates/hrdr-tools`, `crates/hrdr-agent`).
 
 ## [0.35.0] - 2026-12-26
 

@@ -142,23 +142,27 @@ pub fn start_background_command(
             .background_tasks
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        v.push(crate::BackgroundTask {
-            id,
-            kind: crate::BackgroundKind::Command,
-            command_type,
-            repeating_command: repeat.is_some().then(|| command.clone()),
-            on_removed: None,
-            tool_id,
-            label,
-            log: String::new(),
-            done: false,
-            result: None,
-            delivered: false,
-            cancelled: false,
-            finished_at: None,
-            cancel_notify: Some(std::sync::Arc::clone(&cancel)),
-            started_at: Some(std::time::Instant::now()),
-        });
+        // A closed list gets no row, and the supervisor starts no command
+        // without one.
+        if !ctx.background_gate.is_closed() {
+            v.push(crate::BackgroundTask {
+                id,
+                kind: crate::BackgroundKind::Command,
+                command_type,
+                repeating_command: repeat.is_some().then(|| command.clone()),
+                on_removed: None,
+                tool_id,
+                label,
+                log: String::new(),
+                done: false,
+                result: None,
+                delivered: false,
+                cancelled: false,
+                finished_at: None,
+                cancel_notify: Some(std::sync::Arc::clone(&cancel)),
+                started_at: Some(std::time::Instant::now()),
+            });
+        }
     }
     // Detached context: replace the caller's stream sink with a private bounded
     // channel that feeds `BackgroundTask.log`, so the caller's stream closes
@@ -390,7 +394,7 @@ fn settle(
              first run that does not exit 0. Start it again if you still need it.]"
         ));
     } else if command_type == crate::ShellCommandType::Watch {
-        let hint = if bg_ctx.wakes_when_idle {
+        let hint = if bg_ctx.after_turn_end == crate::AfterTurnEnd::Woken {
             " For an event that repeats, `repeat: true` keeps one listening."
         } else {
             ""
