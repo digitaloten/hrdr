@@ -113,13 +113,16 @@ fn to_ttyr_event(key: &crossterm::event::KeyEvent) -> ttyr::event::KeyEvent {
 pub trait EditorEngine {
     /// Feed a key into the engine.
     fn feed_key(&mut self, key: EditorKey);
-    /// Current buffer text.
+    /// Current buffer text, exactly: put back with [`Self::set_content`], it is the
+    /// same text, and a final newline is one the user typed.
     fn content(&self) -> String;
-    /// Replace the buffer text, starting a fresh undo history.
+    /// Replace the buffer text, starting a fresh undo history. The cursor goes to
+    /// the end, where typing continues.
     fn set_content(&mut self, text: &str);
     /// Replace the buffer text as one undoable edit, so undo brings back what
     /// was there — for text the user swaps in (history recall, a stash pop).
-    /// An engine without undo just replaces it.
+    /// The cursor goes to the end, as in [`Self::set_content`]. An engine without
+    /// undo just replaces it.
     fn replace_content(&mut self, text: &str) {
         self.set_content(text);
     }
@@ -444,6 +447,19 @@ impl VimEngine {
         v.text_width = width.saturating_sub(gutter_width);
         gutter_width
     }
+
+    /// Put the cursor at the end of the text: behind the last character in Insert
+    /// mode, on it in the others. hjkl leaves it where it was in the text before.
+    fn cursor_to_end(&mut self) {
+        let row = self.editor.row_count().saturating_sub(1);
+        let chars = self.editor.line(row).map_or(0, |line| line.chars().count());
+        let col = if self.is_insert() {
+            chars
+        } else {
+            chars.saturating_sub(1)
+        };
+        self.editor.jump_cursor(row, col);
+    }
 }
 
 impl Default for VimEngine {
@@ -473,15 +489,21 @@ impl EditorEngine for VimEngine {
     }
 
     fn content(&self) -> String {
-        self.editor.content()
+        // hjkl ends the text as a file ends, with a newline that is in no row.
+        let mut text = self.editor.content();
+        let file_end = text.pop();
+        debug_assert_eq!(file_end, Some('\n'));
+        text
     }
 
     fn set_content(&mut self, text: &str) {
         self.editor.set_content(text);
+        self.cursor_to_end();
     }
 
     fn replace_content(&mut self, text: &str) {
         self.editor.set_content_undoable(text);
+        self.cursor_to_end();
     }
 
     fn take_notice(&mut self) -> Option<&'static str> {
@@ -536,9 +558,8 @@ impl EditorEngine for VimEngine {
          Ctrl+C×2=quit"
     }
 
-    /// The screen rows the buffer wraps to at `width` — counted by the engine,
-    /// since `content()` ends in a newline that splitting would read as one
-    /// more line — plus the row an open search prompt draws below them, so `/`
+    /// The screen rows the buffer wraps to at `width`, counted by the engine, plus
+    /// the row an open search prompt draws below them, so `/`
     /// does not hide the text.
     fn desired_rows(&mut self, width: u16, max: u16) -> u16 {
         self.publish_width(width);
@@ -1066,6 +1087,70 @@ mod vim_tests {
             .symbol()
             .to_string();
         assert_eq!(symbol, "x", "{at:?}");
+    }
+
+    /// hjkl's own `content()` adds a newline that is in no row. Were it passed on,
+    /// the text would grow by a line each time it is taken out and put back.
+    #[test]
+    fn content_is_the_text_that_was_put_in() {
+        let mut e = VimEngine::new();
+        assert_eq!(e.content(), "", "an untouched buffer");
+        for text in ["", "one", "two\nlines", "ends in a newline\n", "\n\n"] {
+            e.set_content(text);
+            assert_eq!(e.content(), text);
+            e.replace_content(text);
+            assert_eq!(e.content(), text);
+        }
+        e.set_content("");
+        type_keys(&mut e, "ia");
+        e.feed_key(key(EditorKeyCode::Enter));
+        assert_eq!(e.content(), "a\n", "a typed newline stays");
+    }
+
+    /// Typing goes on after text that was put in, in Insert mode and after `a`.
+    #[test]
+    fn the_cursor_is_at_the_end_of_text_that_was_put_in() {
+        for put in [VimEngine::set_content, VimEngine::replace_content] {
+            let mut e = VimEngine::new();
+            type_keys(&mut e, "i/th");
+            put(&mut e, "über\n/theme ");
+            type_keys(&mut e, "x");
+            assert_eq!(e.content(), "über\n/theme x", "in Insert mode");
+
+            e.feed_key(key(EditorKeyCode::Esc));
+            put(&mut e, "one\ntwo");
+            type_keys(&mut e, "x");
+            assert_eq!(e.content(), "one\ntw", "on the last character");
+            type_keys(&mut e, "a!");
+            assert_eq!(e.content(), "one\ntw!");
+        }
+    }
+
+    /// A box that has grown for the text, and one that cannot, both show the cursor.
+    #[test]
+    fn text_that_was_put_in_is_drawn_up_to_its_end() {
+        use ratatui::{Terminal, backend::TestBackend};
+
+        for rows in [3, 6] {
+            let mut e = VimEngine::new();
+            let mut terminal = Terminal::new(TestBackend::new(20, 1)).unwrap();
+            terminal.draw(|f| e.render(f, f.area())).unwrap();
+            type_keys(&mut e, "i");
+            e.set_content("a\nb\nc\nd\ne\nlast");
+            assert_eq!(e.desired_rows(20, rows), rows);
+
+            let mut terminal = Terminal::new(TestBackend::new(20, rows)).unwrap();
+            terminal.draw(|f| e.render(f, f.area())).unwrap();
+            let buffer = terminal.backend().buffer().clone();
+            let row = |y| -> String {
+                (0..20)
+                    .map(|x| buffer[(x, y)].symbol().to_string())
+                    .collect()
+            };
+            assert!(row(rows - 1).contains("last"), "{:?}", row(rows - 1));
+            let at = terminal.get_cursor_position().unwrap();
+            assert_eq!(at, (6, rows - 1).into(), "behind the last character");
+        }
     }
 
     /// Text swapped in with `replace_content` is one undo step: `u` brings the
