@@ -126,6 +126,7 @@
 
 - [Long-running session memory growth](session-memory-growth.md)
 - [Run state split across overlapping fields](background-task-state-enums.md)
+- [Leaving hrdr can cut off the last save of the input history](history-save-cut-off-by-exit.md)
 - [A parked call's cancelled end can land in the next session's log](parked-call-cancelled-end-next-session-log.md)
 - [A session switch can drop the queued save of the session left](queued-save-dropped-on-session-switch.md)
 - [A sub-agent refused at the last moment can leave a file](refused-spawn-leftovers.md)
@@ -163,6 +164,7 @@
 - [macOS end-to-end tests for the strict Seatbelt profile](macos-seatbelt-e2e-tests.md)
 - [The model-switch e2e window tracks the prompt's size by hand](model-switch-e2e-window-derived.md)
 - [Test-only OAuth token-endpoint override](oauth-token-endpoint-override.md)
+- [A pty test can skip itself although the machine has ptys](pty-tests-skip-on-a-passing-failure.md)
 - [Tests that a slow machine can turn red, or green for nothing](short-limits-in-tests.md)
 - [One shared env lock for tests](test-env-locks.md)
 - [`two_live_tuis_message_each_other` fails intermittently on Windows CI](two-live-tuis-message-each-other-windows-flake.md)
